@@ -142,3 +142,24 @@ with st.form("add_message"):
     if st.form_submit_button("Send Message") and body:
         db.table("messages").insert({"sender": user["name"], "body": body}).execute()
         st.rerun()
+st.subheader("Photos, Videos & Documents")
+media_person = st.selectbox("Belongs to", ["Family"] + [p["name"] for p in people], key="media_person")
+uploaded = st.file_uploader("Upload photo, video or document", type=["jpg","jpeg","png","mp4","mov","pdf","doc","docx"], key="media_upload")
+if uploaded and st.button("Upload file"):
+    import time
+    safe_name = uploaded.name.replace(" ", "_")
+    path = f"{media_person.replace(' ', '_')}/{int(time.time())}_{safe_name}"
+    db.storage.from_("family-media").upload(path, uploaded.getvalue(), {"content-type": uploaded.type})
+    url = db.storage.from_("family-media").get_public_url(path)
+    db.table("family_media").insert({"person_name": media_person, "file_name": uploaded.name, "file_url": url, "file_type": uploaded.type, "uploaded_by": user["name"]}).execute()
+    st.success("Uploaded")
+    st.rerun()
+
+for m in reversed(rows("family_media")):
+    st.write(f"**{m['person_name']}** - {m['file_name']} (by {m['uploaded_by']})")
+    if m["file_type"].startswith("image"):
+        st.image(m["file_url"])
+    elif m["file_type"].startswith("video"):
+        st.video(m["file_url"])
+    else:
+        st.link_button("Open document", m["file_url"])
