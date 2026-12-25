@@ -76,7 +76,7 @@ else:
 
 st.subheader("Add family member / baby")
 names = [""] + [p["name"] for p in people]
-with st.form("add_person"):
+with st.form("add_person", clear_on_submit=True):
     new_name = st.text_input("Name")
     address = st.text_input("Address")
     contact = st.text_input("Contact")
